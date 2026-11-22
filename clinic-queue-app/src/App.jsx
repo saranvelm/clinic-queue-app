@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
 import {
-  Stethoscope, Clock, MapPin, Users, Heart, Search, Plus,
+  HeartPulse, Clock, MapPin, Users, Heart, Search, Plus,
   ArrowUp, ArrowDown, CheckCircle, XCircle, PauseCircle,
   PlayCircle, QrCode, LogOut, Bell, UserPlus, Building2, Calendar, Globe,
   Tv, Copy, Check, Power, History, X, Pencil
@@ -9,9 +9,19 @@ import {
 
 const APP_TIME_ZONE = 'Asia/Kolkata';
 
+const DAY_OPTIONS = [
+  { key: 'mon', en: 'Mon', ta: 'திங்' },
+  { key: 'tue', en: 'Tue', ta: 'செவ்' },
+  { key: 'wed', en: 'Wed', ta: 'புத' },
+  { key: 'thu', en: 'Thu', ta: 'வியா' },
+  { key: 'fri', en: 'Fri', ta: 'வெள்' },
+  { key: 'sat', en: 'Sat', ta: 'சனி' },
+  { key: 'sun', en: 'Sun', ta: 'ஞாயி' }
+];
+
 const TRANSLATIONS = {
   en: {
-    appName: 'ClinicQueue',
+    appName: 'myClinic',
     signInHeader: 'Sign in with your phone number',
     signUpHeader: 'Create your account',
     fullName: 'Full Name',
@@ -52,6 +62,13 @@ const TRANSLATIONS = {
     avgConsultMins: 'Avg Consult Time (Mins)',
     openTime: 'Opening Time',
     closeTime: 'Closing Time',
+    openDaysLabel: 'Regular Open Days',
+    openDaysHint: 'Select recurring days (e.g. Mon–Fri) or leave blank for custom/special dates',
+    nextOpenDateLabel: 'Next Open Date',
+    nextOpenDateHint: 'Helpful for Sun + select Sat clinics or upcoming reopening dates',
+    clearDate: 'Clear Date',
+    nextOpenPrefix: 'Next Open',
+    openDaysPrefix: 'Open Days',
     cancel: 'Cancel',
     saveClinic: 'Save Clinic',
     editHoursWaitBtn: 'Edit Hours & Wait',
@@ -119,10 +136,11 @@ const TRANSLATIONS = {
     joinQueueBtn: 'Join Queue',
     selectPatientsDesc: 'Select how many patients are visiting for consultation',
     numberOfPatients: 'Number of Patients',
-    confirmBooking: 'Confirm Booking'
+    confirmBooking: 'Confirm Booking',
+    bookingError: 'Could not complete booking. Please sign in again or check your connection.'
   },
   ta: {
-    appName: 'ClinicQueue',
+    appName: 'myClinic',
     signInHeader: 'உங்கள் தொலைபேசி எண் மூலம் உள்நுழையவும்',
     signUpHeader: 'புதிய கணக்கை உருவாக்கவும்',
     fullName: 'முழுப் பெயர்',
@@ -163,6 +181,13 @@ const TRANSLATIONS = {
     avgConsultMins: 'சராசரி ஆலோசனை நேரம் (நிமிடங்கள்)',
     openTime: 'திறக்கும் நேரம்',
     closeTime: 'மூடும் நேரம்',
+    openDaysLabel: 'வழக்கமான திறக்கும் நாட்கள்',
+    openDaysHint: 'தொடர் நாட்களைத் தேர்ந்தெடுக்கவும் (எ.கா. திங்–வெள்) அல்லது சிறப்பு நாட்களுக்கு காலியாக விடவும்',
+    nextOpenDateLabel: 'அடுத்த திறக்கும் தேதி',
+    nextOpenDateHint: 'ஞாயிறு + சில சனி நாட்கள் அல்லது அடுத்த திறப்பு தேதிக்கு பயனுள்ளதாக இருக்கும்',
+    clearDate: 'தேதியை அழி',
+    nextOpenPrefix: 'அடுத்து திறக்கும் நாள்',
+    openDaysPrefix: 'திறக்கும் நாட்கள்',
     cancel: 'ரத்து செய்',
     saveClinic: 'மருத்துவமனையைச் சேமி',
     editHoursWaitBtn: 'நேரம் & காத்திருப்பு மாற்று',
@@ -230,7 +255,8 @@ const TRANSLATIONS = {
     joinQueueBtn: 'வரிசையில் இணையவும்',
     selectPatientsDesc: 'ஆலோசனைக்கு வரும் பார்வையாளர்களின் எண்ணிக்கையைத் தேர்ந்தெடுக்கவும்',
     numberOfPatients: 'பார்வையாளர்களின் எண்ணிக்கை',
-    confirmBooking: 'முன்பதிவை உறுதி செய்'
+    confirmBooking: 'முன்பதிவை உறுதி செய்',
+    bookingError: 'முன்பதிவை முடிக்க முடியவில்லை. மீண்டும் உள்நுழையவும் அல்லது இணைய இணைப்பைச் சரிபார்க்கவும்.'
   }
 };
 
@@ -274,12 +300,46 @@ function formatIstDateTime(isoString) {
   });
 }
 
+function formatNextOpenDate(dateStr, lang = 'en') {
+  if (!dateStr) return '';
+  const cleanDate = String(dateStr).slice(0, 10);
+  const parts = cleanDate.split('-');
+  if (parts.length !== 3) return cleanDate;
+
+  const dt = new Date(`${cleanDate}T12:00:00+05:30`);
+  if (Number.isNaN(dt.getTime())) return cleanDate;
+
+  return dt.toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-IN', {
+    timeZone: APP_TIME_ZONE,
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+}
+
+function formatOpenDaysSummary(openDays, lang = 'en') {
+  if (!Array.isArray(openDays) || openDays.length === 0) return '';
+  const ordered = DAY_OPTIONS.filter(d => openDays.includes(d.key));
+  if (ordered.length === 0) return '';
+
+  const isMonToFri =
+    ordered.length === 5 &&
+    ['mon', 'tue', 'wed', 'thu', 'fri'].every(k => openDays.includes(k));
+
+  if (isMonToFri) {
+    return lang === 'ta' ? 'திங்கள் – வெள்ளி' : 'Mon – Fri';
+  }
+
+  return ordered.map(d => (lang === 'ta' ? d.ta : d.en)).join(', ');
+}
+
 function normalizeDigits(val) {
   return String(val || '').replace(/\D/g, '');
 }
 
 export default function App() {
-  const [lang, setLang] = useState(() => localStorage.getItem('clinicqueue_lang') || 'en');
+  const [lang, setLang] = useState(() => localStorage.getItem('myclinic_lang') || localStorage.getItem('clinicqueue_lang') || 'en');
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
 
   const [session, setSession] = useState(null);
@@ -314,19 +374,31 @@ export default function App() {
   // Patient Booking State
   const [selectedClinic, setSelectedClinic] = useState(null);
   const [slotCount, setSlotCount] = useState(1);
+  const [bookingError, setBookingError] = useState('');
+  const [submittingBooking, setSubmittingBooking] = useState(false);
 
   // Owner Management State
   const [showCreateClinic, setShowCreateClinic] = useState(false);
   const [clinicForm, setClinicForm] = useState({
-    name: '', area: '', address: '', specialty: 'General Clinic',
-    total_rooms: 1, avg_consult_minutes: 15, open_time: '09:00', close_time: '20:00'
+    name: '',
+    area: '',
+    address: '',
+    specialty: 'General Clinic',
+    total_rooms: 1,
+    avg_consult_minutes: 15,
+    open_time: '09:00',
+    close_time: '20:00',
+    open_days: [],
+    next_open_date: ''
   });
   const [editingClinicSettings, setEditingClinicSettings] = useState(null);
   const [settingsForm, setSettingsForm] = useState({
     open_time: '09:00',
     close_time: '20:00',
     avg_consult_minutes: 15,
-    total_rooms: 1
+    total_rooms: 1,
+    open_days: [],
+    next_open_date: ''
   });
   const [savingSettings, setSavingSettings] = useState(false);
 
@@ -347,7 +419,13 @@ export default function App() {
 
   function toggleLanguage(selectedLang) {
     setLang(selectedLang);
+    localStorage.setItem('myclinic_lang', selectedLang);
     localStorage.setItem('clinicqueue_lang', selectedLang);
+  }
+
+  function toggleDayInList(currentDays, dayKey) {
+    const list = Array.isArray(currentDays) ? currentDays : [];
+    return list.includes(dayKey) ? list.filter(d => d !== dayKey) : [...list, dayKey];
   }
 
   function LanguageSwitcher() {
@@ -445,13 +523,13 @@ export default function App() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      if (session) fetchProfile(session.user.id);
+      if (session?.user) fetchProfile(session.user);
       else setLoading(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
-      if (session) fetchProfile(session.user.id);
+      if (session?.user) fetchProfile(session.user);
       else {
         setProfile(null);
         setLoading(false);
@@ -546,9 +624,46 @@ export default function App() {
     setTimeout(() => setCopiedTvLink(false), 2000);
   }
 
-  async function fetchProfile(userId) {
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
-    if (data) setProfile(data);
+  async function fetchProfile(authUser) {
+    const userId = typeof authUser === 'string' ? authUser : authUser?.id;
+    const meta = typeof authUser === 'object' ? authUser?.user_metadata || {} : {};
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (data) {
+      setProfile(data);
+      setLoading(false);
+      return;
+    }
+
+    // Fallback when profile row doesn't exist yet or isn't readable yet
+    const fallbackProfile = {
+      id: userId,
+      full_name: meta.full_name || authUser?.email?.split('@')[0] || 'Patient',
+      phone: meta.phone || '',
+      register_number: meta.register_number || null,
+      role: meta.role || 'patient',
+      favorite_clinics: []
+    };
+
+    if (!error) {
+      const { data: inserted } = await supabase
+        .from('profiles')
+        .upsert([fallbackProfile], { onConflict: 'id' })
+        .select()
+        .maybeSingle();
+      setProfile(inserted || fallbackProfile);
+    } else {
+      setProfile(fallbackProfile);
+    }
     setLoading(false);
   }
 
@@ -610,11 +725,16 @@ export default function App() {
       });
       if (error) {
         setAuthError(error.message);
-      } else if (signUpData?.user?.id && cleanRegNo) {
+      } else if (signUpData?.user?.id) {
         await supabase
           .from('profiles')
-          .update({ register_number: cleanRegNo })
-          .eq('id', signUpData.user.id);
+          .upsert([{
+            id: signUpData.user.id,
+            full_name: fullName.trim(),
+            phone: phone.trim(),
+            register_number: cleanRegNo || null,
+            role
+          }], { onConflict: 'id' });
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({
@@ -630,46 +750,75 @@ export default function App() {
   }
 
   async function toggleFavorite(clinicId) {
-    if (!profile) return;
-    const currentFavs = profile.favorite_clinics || [];
+    const activeUserId = profile?.id || session?.user?.id;
+    if (!activeUserId) return;
+    const currentFavs = profile?.favorite_clinics || [];
     const updatedFavs = currentFavs.includes(clinicId)
       ? currentFavs.filter(id => id !== clinicId)
       : [...currentFavs, clinicId];
 
-    setProfile({ ...profile, favorite_clinics: updatedFavs });
-    await supabase.from('profiles').update({ favorite_clinics: updatedFavs }).eq('id', profile.id);
+    setProfile(prev => ({ ...(prev || {}), id: activeUserId, favorite_clinics: updatedFavs }));
+    await supabase.from('profiles').update({ favorite_clinics: updatedFavs }).eq('id', activeUserId);
   }
 
   async function handleJoinQueue(clinic) {
-    const clinicQueue = queue.filter(q => q.clinic_id === clinic.id);
-    const nextPosition = clinicQueue.length > 0 ? Math.max(...clinicQueue.map(q => q.position)) + 1 : 1;
-    const nextToken = await getNextTokenNumber(clinic.id);
-    const patientRegNo = profile?.register_number ? String(profile.register_number).trim() : null;
-
-    const basePayload = {
-      clinic_id: clinic.id,
-      patient_id: profile.id,
-      patient_name: profile.full_name,
-      patient_phone: profile.phone,
-      room_count: slotCount,
-      booking_type: 'online',
-      status: 'waiting',
-      position: nextPosition,
-      token_number: nextToken
-    };
-
-    let { error } = await supabase
-      .from('queue')
-      .insert([{ ...basePayload, ...(patientRegNo ? { register_number: patientRegNo } : {}) }]);
-
-    if (error && patientRegNo) {
-      ({ error } = await supabase.from('queue').insert([basePayload]));
+    setBookingError('');
+    const activeUserId = profile?.id || session?.user?.id;
+    if (!activeUserId || !clinic?.id) {
+      setBookingError(t.bookingError);
+      return;
     }
 
-    if (!error) {
+    setSubmittingBooking(true);
+    try {
+      const meta = session?.user?.user_metadata || {};
+      const patientName =
+        profile?.full_name ||
+        meta.full_name ||
+        session?.user?.email?.split('@')[0] ||
+        'Patient';
+      const patientPhone = profile?.phone || meta.phone || '';
+      const patientRegNo = profile?.register_number || meta.register_number
+        ? String(profile?.register_number || meta.register_number).trim()
+        : null;
+
+      const clinicQueue = queue.filter(q => q.clinic_id === clinic.id);
+      const nextPosition = clinicQueue.length > 0 ? Math.max(...clinicQueue.map(q => q.position)) + 1 : 1;
+      const nextToken = await getNextTokenNumber(clinic.id);
+
+      const basePayload = {
+        clinic_id: clinic.id,
+        patient_id: activeUserId,
+        patient_name: patientName,
+        patient_phone: patientPhone,
+        room_count: slotCount,
+        booking_type: 'online',
+        status: 'waiting',
+        position: nextPosition,
+        token_number: nextToken
+      };
+
+      let { error } = await supabase
+        .from('queue')
+        .insert([{ ...basePayload, ...(patientRegNo ? { register_number: patientRegNo } : {}) }]);
+
+      if (error && patientRegNo) {
+        ({ error } = await supabase.from('queue').insert([basePayload]));
+      }
+
+      if (error) {
+        setBookingError(error.message || t.bookingError);
+        return;
+      }
+
       setSelectedClinic(null);
       setSlotCount(1);
-      fetchQueue();
+      setBookingError('');
+      await fetchQueue();
+    } catch (err) {
+      setBookingError(err?.message || t.bookingError);
+    } finally {
+      setSubmittingBooking(false);
     }
   }
 
@@ -680,15 +829,30 @@ export default function App() {
 
   async function handleCreateClinic(e) {
     e.preventDefault();
-    const { error } = await supabase.from('clinics').insert([{
+    const ownerId = profile?.id || session?.user?.id;
+    if (!ownerId) return;
+
+    const payload = {
       ...clinicForm,
-      owner_id: profile.id
-    }]);
+      owner_id: ownerId,
+      open_days: clinicForm.open_days && clinicForm.open_days.length > 0 ? clinicForm.open_days : null,
+      next_open_date: clinicForm.next_open_date ? clinicForm.next_open_date : null
+    };
+
+    const { error } = await supabase.from('clinics').insert([payload]);
     if (!error) {
       setShowCreateClinic(false);
       setClinicForm({
-        name: '', area: '', address: '', specialty: 'General Clinic',
-        total_rooms: 1, avg_consult_minutes: 15, open_time: '09:00', close_time: '20:00'
+        name: '',
+        area: '',
+        address: '',
+        specialty: 'General Clinic',
+        total_rooms: 1,
+        avg_consult_minutes: 15,
+        open_time: '09:00',
+        close_time: '20:00',
+        open_days: [],
+        next_open_date: ''
       });
       fetchClinics();
     }
@@ -700,7 +864,9 @@ export default function App() {
       open_time: (clinic.open_time || '09:00').slice(0, 5),
       close_time: (clinic.close_time || '20:00').slice(0, 5),
       avg_consult_minutes: clinic.avg_consult_minutes || 15,
-      total_rooms: clinic.total_rooms || 1
+      total_rooms: clinic.total_rooms || 1,
+      open_days: Array.isArray(clinic.open_days) ? clinic.open_days : [],
+      next_open_date: clinic.next_open_date ? String(clinic.next_open_date).slice(0, 10) : ''
     });
   }
 
@@ -715,7 +881,9 @@ export default function App() {
         open_time: settingsForm.open_time,
         close_time: settingsForm.close_time,
         avg_consult_minutes: Math.max(1, parseInt(settingsForm.avg_consult_minutes, 10) || 15),
-        total_rooms: Math.max(1, parseInt(settingsForm.total_rooms, 10) || 1)
+        total_rooms: Math.max(1, parseInt(settingsForm.total_rooms, 10) || 1),
+        open_days: settingsForm.open_days && settingsForm.open_days.length > 0 ? settingsForm.open_days : null,
+        next_open_date: settingsForm.next_open_date ? settingsForm.next_open_date : null
       })
       .eq('id', editingClinicSettings.id);
 
@@ -931,7 +1099,7 @@ export default function App() {
 
           <div className="flex items-center justify-center gap-2 mb-6">
             <div className="bg-teal-600 p-2.5 rounded-xl text-white">
-              <Stethoscope className="w-7 h-7" />
+              <HeartPulse className="w-7 h-7" />
             </div>
             <h1 className="text-2xl font-bold text-slate-900">{t.appName}</h1>
           </div>
@@ -1077,7 +1245,8 @@ export default function App() {
 
   // ==================== OWNER VIEW ====================
   if (profile?.role === 'owner') {
-    const myClinics = clinics.filter(c => c.owner_id === profile.id);
+    const ownerId = profile?.id || session?.user?.id;
+    const myClinics = clinics.filter(c => c.owner_id === ownerId);
 
     const filteredVisitedPatients = visitedPatients.filter(item => {
       if (historyTypeFilter === 'all') return true;
@@ -1095,7 +1264,7 @@ export default function App() {
           <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="bg-teal-600 p-2 rounded-lg text-white">
-                <Stethoscope className="w-6 h-6" />
+                <HeartPulse className="w-6 h-6" />
               </div>
               <div>
                 <h1 className="text-xl font-bold text-slate-900">{t.appName}</h1>
@@ -1150,11 +1319,11 @@ export default function App() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">{t.totalRooms}</label>
-                  <input type="number" min="1" value={clinicForm.total_rooms} onChange={e => setClinicForm({ ...clinicForm, total_rooms: parseInt(e.target.value) })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                  <input type="number" min="1" value={clinicForm.total_rooms} onChange={e => setClinicForm({ ...clinicForm, total_rooms: parseInt(e.target.value, 10) || 1 })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">{t.avgConsultMins}</label>
-                  <input type="number" min="5" value={clinicForm.avg_consult_minutes} onChange={e => setClinicForm({ ...clinicForm, avg_consult_minutes: parseInt(e.target.value) })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                  <input type="number" min="5" value={clinicForm.avg_consult_minutes} onChange={e => setClinicForm({ ...clinicForm, avg_consult_minutes: parseInt(e.target.value, 10) || 15 })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">{t.openTime}</label>
@@ -1164,7 +1333,54 @@ export default function App() {
                   <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">{t.closeTime}</label>
                   <input type="time" value={clinicForm.close_time} onChange={e => setClinicForm({ ...clinicForm, close_time: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
                 </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">{t.openDaysLabel}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {DAY_OPTIONS.map(d => {
+                      const active = (clinicForm.open_days || []).includes(d.key);
+                      return (
+                        <button
+                          key={d.key}
+                          type="button"
+                          onClick={() => setClinicForm({ ...clinicForm, open_days: toggleDayInList(clinicForm.open_days, d.key) })}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                            active
+                              ? 'bg-teal-600 text-white border-teal-600'
+                              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                          }`}
+                        >
+                          {lang === 'ta' ? d.ta : d.en}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">{t.openDaysHint}</p>
+                </div>
+
+                <div className="md:col-span-2">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-semibold text-slate-600 uppercase">{t.nextOpenDateLabel}</label>
+                    {clinicForm.next_open_date && (
+                      <button
+                        type="button"
+                        onClick={() => setClinicForm({ ...clinicForm, next_open_date: '' })}
+                        className="text-xs font-semibold text-red-600 hover:underline"
+                      >
+                        {t.clearDate}
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="date"
+                    value={clinicForm.next_open_date}
+                    onChange={e => setClinicForm({ ...clinicForm, next_open_date: e.target.value })}
+                    className="w-full sm:w-64 border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                  />
+                  <p className="text-xs text-slate-500 mt-1">{t.nextOpenDateHint}</p>
+                </div>
               </div>
+
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setShowCreateClinic(false)} className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">{t.cancel}</button>
                 <button type="submit" className="px-5 py-2 text-sm bg-teal-600 text-white font-semibold rounded-lg hover:bg-teal-700">{t.saveClinic}</button>
@@ -1183,6 +1399,8 @@ export default function App() {
               const clinicQueue = queue.filter(q => q.clinic_id === clinic.id);
               const waitMins = calculateWaitMinutes(clinic, clinicQueue);
               const isClosedForDay = clinic.is_closed;
+              const openDaysText = formatOpenDaysSummary(clinic.open_days, lang);
+              const nextOpenText = formatNextOpenDate(clinic.next_open_date, lang);
 
               return (
                 <div key={clinic.id} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mb-8">
@@ -1205,6 +1423,20 @@ export default function App() {
                         <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {formatTime12Hour(clinic.open_time)} - {formatTime12Hour(clinic.close_time)}</span>
                         <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {t.estWait}: {waitMins} {t.mins} ({clinic.avg_consult_minutes || 15}m/slot)</span>
                       </p>
+                      {(openDaysText || nextOpenText) && (
+                        <div className="flex flex-wrap items-center gap-2 mt-2">
+                          {openDaysText && (
+                            <span className="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200">
+                              {t.openDaysPrefix}: {openDaysText}
+                            </span>
+                          )}
+                          {nextOpenText && (
+                            <span className="text-xs font-semibold bg-teal-50 text-teal-800 px-2.5 py-1 rounded-lg border border-teal-200 flex items-center gap-1">
+                              <Calendar className="w-3.5 h-3.5" /> {t.nextOpenPrefix}: {nextOpenText}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
@@ -1296,7 +1528,7 @@ export default function App() {
                         <label className="block text-xs font-semibold text-slate-600 mb-1">{t.patientsLabel}</label>
                         <select
                           value={walkInSlots}
-                          onChange={e => setWalkInSlots(parseInt(e.target.value))}
+                          onChange={e => setWalkInSlots(parseInt(e.target.value, 10))}
                           className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
                         >
                           {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n} {n === 1 ? t.patientSingular : t.patientPlural}</option>)}
@@ -1470,12 +1702,12 @@ export default function App() {
           </div>
         )}
 
-        {/* Edit Clinic Hours & Default Wait Time Modal */}
+        {/* Edit Clinic Hours, Schedule & Wait Time Modal */}
         {editingClinicSettings && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <form
               onSubmit={handleSaveClinicSettings}
-              className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4"
+              className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -1544,6 +1776,54 @@ export default function App() {
                     required
                     value={settingsForm.total_rooms}
                     onChange={(e) => setSettingsForm({ ...settingsForm, total_rooms: parseInt(e.target.value, 10) || 1 })}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
+                    {t.openDaysLabel}
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DAY_OPTIONS.map(d => {
+                      const active = (settingsForm.open_days || []).includes(d.key);
+                      return (
+                        <button
+                          key={d.key}
+                          type="button"
+                          onClick={() => setSettingsForm({ ...settingsForm, open_days: toggleDayInList(settingsForm.open_days, d.key) })}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                            active
+                              ? 'bg-teal-600 text-white border-teal-600'
+                              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                          }`}
+                        >
+                          {lang === 'ta' ? d.ta : d.en}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-semibold text-slate-600 uppercase">
+                      {t.nextOpenDateLabel}
+                    </label>
+                    {settingsForm.next_open_date && (
+                      <button
+                        type="button"
+                        onClick={() => setSettingsForm({ ...settingsForm, next_open_date: '' })}
+                        className="text-xs font-semibold text-red-600 hover:underline"
+                      >
+                        {t.clearDate}
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="date"
+                    value={settingsForm.next_open_date}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, next_open_date: e.target.value })}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
                   />
                 </div>
@@ -1732,7 +2012,8 @@ export default function App() {
   }
 
   // ==================== PATIENT VIEW ====================
-  const myActiveBookings = queue.filter(q => q.patient_id === profile?.id);
+  const currentUserId = profile?.id || session?.user?.id;
+  const myActiveBookings = queue.filter(q => q.patient_id === currentUserId);
   const areas = ['All', ...new Set(clinics.map(c => c.area))];
   const favIds = profile?.favorite_clinics || [];
 
@@ -1750,13 +2031,15 @@ export default function App() {
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="bg-teal-600 p-2 rounded-lg text-white">
-              <Stethoscope className="w-6 h-6" />
+              <HeartPulse className="w-6 h-6" />
             </div>
             <h1 className="text-xl font-bold text-slate-900">{t.appName}</h1>
           </div>
           <div className="flex items-center gap-3">
             <LanguageSwitcher />
-            <span className="text-sm text-slate-600 hidden md:inline">{t.hiUser}, {profile?.full_name}</span>
+            <span className="text-sm text-slate-600 hidden md:inline">
+              {t.hiUser}, {profile?.full_name || session?.user?.user_metadata?.full_name || 'Patient'}
+            </span>
             <button
               onClick={handleSignOut}
               className="flex items-center gap-1.5 text-sm text-slate-600 hover:text-red-600 font-medium"
@@ -1884,6 +2167,8 @@ export default function App() {
             const isFav = favIds.includes(clinic.id);
             const alreadyBooked = myActiveBookings.some(b => b.clinic_id === clinic.id);
             const isClosedForDay = clinic.is_closed;
+            const openDaysText = formatOpenDaysSummary(clinic.open_days, lang);
+            const nextOpenText = formatNextOpenDate(clinic.next_open_date, lang);
 
             return (
               <div key={clinic.id} className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
@@ -1921,6 +2206,16 @@ export default function App() {
                     <p className="flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-slate-400" /> {t.hours}: {formatTime12Hour(clinic.open_time)} - {formatTime12Hour(clinic.close_time)}
                     </p>
+                    {openDaysText && (
+                      <p className="text-xs font-medium text-slate-600 pl-6">
+                        {t.openDaysPrefix}: <strong className="text-slate-800">{openDaysText}</strong>
+                      </p>
+                    )}
+                    {nextOpenText && (
+                      <p className="text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1.5 inline-block">
+                        {t.nextOpenPrefix}: {nextOpenText}
+                      </p>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-slate-100">
@@ -1949,6 +2244,7 @@ export default function App() {
                       onClick={() => {
                         setSelectedClinic(clinic);
                         setSlotCount(1);
+                        setBookingError('');
                       }}
                       className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-semibold transition shadow-sm"
                     >
@@ -1966,7 +2262,18 @@ export default function App() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl max-w-md w-full p-6">
             <h3 className="text-xl font-bold text-slate-900">{selectedClinic.name}</h3>
-            <p className="text-sm text-slate-500 mt-1">{t.selectPatientsDesc}</p>
+            {formatNextOpenDate(selectedClinic.next_open_date, lang) && (
+              <p className="text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1.5 mt-2 inline-block">
+                {t.nextOpenPrefix}: {formatNextOpenDate(selectedClinic.next_open_date, lang)}
+              </p>
+            )}
+            <p className="text-sm text-slate-500 mt-2">{t.selectPatientsDesc}</p>
+
+            {bookingError && (
+              <div className="bg-red-50 text-red-600 text-xs p-3 rounded-lg mt-3 border border-red-200">
+                {bookingError}
+              </div>
+            )}
 
             <div className="my-5">
               <label className="block text-sm font-semibold text-slate-700 mb-2">{t.numberOfPatients}</label>
@@ -1990,16 +2297,21 @@ export default function App() {
 
             <div className="flex gap-3">
               <button
-                onClick={() => setSelectedClinic(null)}
-                className="flex-1 py-2.5 border border-slate-300 text-slate-700 rounded-xl font-semibold text-sm hover:bg-slate-50"
+                disabled={submittingBooking}
+                onClick={() => {
+                  setSelectedClinic(null);
+                  setBookingError('');
+                }}
+                className="flex-1 py-2.5 border border-slate-300 text-slate-700 rounded-xl font-semibold text-sm hover:bg-slate-50 disabled:opacity-50"
               >
                 {t.cancel}
               </button>
               <button
+                disabled={submittingBooking}
                 onClick={() => handleJoinQueue(selectedClinic)}
-                className="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-semibold text-sm"
+                className="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-semibold text-sm disabled:opacity-50"
               >
-                {t.confirmBooking}
+                {submittingBooking ? t.savingBtn : t.confirmBooking}
               </button>
             </div>
           </div>
