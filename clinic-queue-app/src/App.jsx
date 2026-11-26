@@ -4,10 +4,11 @@ import {
   HeartPulse, Clock, MapPin, Users, Heart, Search, Plus,
   ArrowUp, ArrowDown, CheckCircle, XCircle, PauseCircle,
   PlayCircle, QrCode, LogOut, Bell, UserPlus, Building2, Calendar, Globe,
-  Tv, Copy, Check, Power, History, X, Pencil
+  Tv, Copy, Check, Power, History, X, Pencil, ShieldCheck
 } from 'lucide-react';
 
 const APP_TIME_ZONE = 'Asia/Kolkata';
+const CONSENT_VERSION = 'v1.0';
 
 const DAY_OPTIONS = [
   { key: 'mon', en: 'Mon', ta: 'திங்' },
@@ -18,6 +19,107 @@ const DAY_OPTIONS = [
   { key: 'sat', en: 'Sat', ta: 'சனி' },
   { key: 'sun', en: 'Sun', ta: 'ஞாயி' }
 ];
+
+const LEGAL_CONTENT = {
+  en: {
+    termsTitle: 'Terms & Conditions',
+    privacyTitle: 'Privacy & Data Consent Notice',
+    effectiveDate: 'Effective Date: November 2026 • Nagercoil, Tamil Nadu, India',
+    termsSections: [
+      {
+        heading: '1. Acceptance of Terms',
+        body: 'By creating an account or using myClinic, you agree to these Terms & Conditions. If you do not agree, please do not use the platform.'
+      },
+      {
+        heading: '2. Platform Role (Queue Tool Only — Not Medical Advice)',
+        body: 'myClinic provides software tools for live queue tokens, pre-opening token bookings, and wait-time estimates. myClinic does not provide medical advice, diagnosis, or treatment. Medical care is provided solely by the respective clinic and doctor. Do not use myClinic for medical emergencies; visit the nearest hospital immediately or call emergency services (108).'
+      },
+      {
+        heading: '3. Wait Times, Pre-Booking & Queue Order',
+        body: 'Displayed wait times are estimates based on average consultation duration and active slots, and may vary due to emergencies, complex consultations, or doctor availability. When a clinic allows bookings before opening hours (such as morning bookings for evening clinics), your token reserves a spot for that session subject to the clinic opening on schedule. Clinic staff may reorder queue positions, pause online bookings, or mark the clinic closed as needed.'
+      },
+      {
+        heading: '4. Patient & Clinic Owner Responsibilities',
+        body: 'Patients must provide accurate details, select the correct number of patients, arrive before their token is called, and leave the queue if unable to attend. Clinic owners must register only authorized clinics, keep hours and status accurate, and use patient phone/register numbers strictly for consultation and queue management—never for unsolicited marketing.'
+      },
+      {
+        heading: '5. Limitation of Liability & Governing Law',
+        body: 'To the maximum extent permitted by law, myClinic is not liable for clinic delays, doctor unavailability, missed appointments, or clinical outcomes. Governed by the laws of India with jurisdiction in Nagercoil, Tamil Nadu.'
+      }
+    ],
+    privacySections: [
+      {
+        heading: '1. Purpose of Data Collection',
+        body: 'We collect and process personal data solely to generate queue tokens, display live queue positions, calculate estimated wait times, and maintain clinic visit logs.'
+      },
+      {
+        heading: '2. Information We Collect & TV Display Privacy',
+        body: 'For patients, we collect full name, phone number, optional clinic Register Number (Reg No), patient count, favorite clinics, and token/visit history. For clinic owners, we collect profile details, clinic metadata, and front-desk walk-in entries. The public waiting room TV display (?tv) shows token numbers only to protect patient names and phone numbers.'
+      },
+      {
+        heading: '3. Data Sharing & No Selling of Data',
+        body: 'Booking details are shared only with the specific clinic where you join or pre-book a queue. We do not sell personal data or use it for third-party advertising.'
+      },
+      {
+        heading: '4. Walk-In Entries & Minors',
+        body: 'Clinics logging walk-in entries at the front desk are responsible for patient awareness. Accounts must be registered by adults (18+), while parents or guardians may book tokens on behalf of children/dependents.'
+      },
+      {
+        heading: '5. Retention, Consent Withdrawal & DPDP Rights',
+        body: 'Records are retained only as needed for queue operations and visit logs. Under India’s Digital Personal Data Protection (DPDP) Act, you may request access, correction, or deletion of your data, or withdraw consent, via your clinic or platform support.'
+      }
+    ]
+  },
+  ta: {
+    termsTitle: 'விதிமுறைகள் மற்றும் நிபந்தனைகள்',
+    privacyTitle: 'தனியுரிமை மற்றும் தரவு சம்மத அறிவிப்பு',
+    effectiveDate: 'நடைமுறைக்கு வரும் தேதி: நவம்பர் 2026 • நாகர்கோவில், தமிழ்நாடு, இந்தியா',
+    termsSections: [
+      {
+        heading: '1. விதிமுறைகளை ஏற்றுக்கொள்ளுதல்',
+        body: 'myClinic தளத்தில் கணக்கை உருவாக்குவதன் மூலமும் பயன்படுத்துவதன் மூலமும், இந்த விதிமுறைகள் மற்றும் நிபந்தனைகளை நீங்கள் ஏற்றுக்கொள்கிறீர்கள்.'
+      },
+      {
+        heading: '2. தளத்தின் பங்கு (வரிசை மேலாண்மை மட்டுமே — மருத்துவ ஆலோசனை அல்ல)',
+        body: 'myClinic நேரடி டோக்கன்கள், நேரத்திற்கு முந்தைய முன்பதிவு மற்றும் காத்திருப்பு நேரக் கணிப்புக்கான மென்பொருள் தளமாகும். இது மருத்துவ ஆலோசனை, நோயறிதல் அல்லது சிகிச்சை வழங்குவதில்லை. மருத்துவ அவசர நிலைகளுக்கு இதைப் பயன்படுத்த வேண்டாம்; உடனடியாக அருகிலுள்ள மருத்துவமனைக்குச் செல்லவும் அல்லது 108 எண்ணை அழைக்கவும்.'
+      },
+      {
+        heading: '3. காத்திருப்பு நேரம், முன்பதிவு & வரிசை முறை',
+        body: 'காத்திருப்பு நேரம் சராசரி ஆலோசனை நேரத்தின் அடிப்படையிலான தோராயமான கணிப்பாகும்; அவசர நிகழ்வுகள் அல்லது மருத்துவர் வருகையைப் பொறுத்து மாறுபடலாம். மாலை நேர மருத்துவமனைக்கு காலையில் முன்பதிவு செய்யும்போது, மருத்துவமனை திறக்கப்பட்டதும் உங்கள் டோக்கன் பரிசீலிக்கப்படும். தேவைக்கேற்ப வரிசையை மாற்றவோ, ஆன்லைன் பதிவை நிறுத்தவோ, மருத்துவமனையை மூடவோ நிர்வாகத்திற்கு உரிமை உண்டு.'
+      },
+      {
+        heading: '4. நோயாளிகள் & மருத்துவமனை உரிமையாளர்களின் பொறுப்புகள்',
+        body: 'நோயாளிகள் சரியான விவரங்களையும் நோயாளிகளின் எண்ணிக்கையையும் உள்ளிட வேண்டும்; டோக்கன் அழைக்கப்படுவதற்கு முன் வர வேண்டும் அல்லது வர இயலாவிட்டால் வரிசையிலிருந்து வெளியேற வேண்டும். உரிமையாளர்கள் அங்கீகரிக்கப்பட்ட மருத்துவமனைகளை மட்டுமே பதிவு செய்ய வேண்டும்; நோயாளிகளின் விவரங்களை வரிசை மேலாண்மைக்கு மட்டுமே பயன்படுத்த வேண்டும்.'
+      },
+      {
+        heading: '5. பொறுப்பு வரம்பு & சட்டம்',
+        body: 'மருத்துவமனை தாமதங்கள், மருத்துவர் இல்லாமை அல்லது சிகிச்சை முடிவுகளுக்கு myClinic பொறுப்பேற்காது. இந்தியச் சட்டங்களுக்கு உட்பட்டது; அதிகார வரம்பு நாகர்கோவில், தமிழ்நாடு.'
+      }
+    ],
+    privacySections: [
+      {
+        heading: '1. தரவு சேகரிப்பின் நோக்கம்',
+        body: 'டோக்கன் வழங்கவும், நேரடி வரிசை நிலையைக் காட்டவும், காத்திருப்பு நேரத்தைக் கணக்கிடவும், வருகைப் பதிவுகளைப் பராமரிக்கவும் மட்டுமே உங்கள் தரவு பயன்படுத்தப்படும்.'
+      },
+      {
+        heading: '2. சேகரிக்கப்படும் தகவல்கள் & டிவி திரை பாதுகாப்பு',
+        body: 'நோயாளிகளின் பெயர், தொலைபேசி எண், விருப்பப் பதிவு எண் (Reg No), நோயாளிகள் எண்ணிக்கை, பிடித்தவை மற்றும் வருகை வரலாறு சேகரிக்கப்படும். உரிமையாளர்களின் விவரங்கள் மற்றும் நேரடி (Walk-in) பதிவுகளும் சேர்க்கப்படும். காத்திருப்போர் அறை டிவி திரையில் (?tv) டோக்கன் எண்கள் மட்டுமே காட்டப்படும்.'
+      },
+      {
+        heading: '3. தரவு பகிர்வு',
+        body: 'நீங்கள் முன்பதிவு செய்யும் குறிப்பிட்ட மருத்துவமனையுடன் மட்டுமே உங்கள் விவரங்கள் பகிரப்படும். தரவு விற்பனையோ மூன்றாம் தரப்பு விளம்பரங்களோ செய்யப்படுவதில்லை.'
+      },
+      {
+        heading: '4. நேரடி பதிவுகள் & சிறார்கள்',
+        body: 'வரவேற்பறையில் நேரடி பதிவு செய்யும்போது நோயாளிக்குத் தெரியப்படுத்துவது மருத்துவமனையின் பொறுப்பு. 18 வயதுக்கு மேற்பட்டவர்கள் கணக்கு தொடங்கலாம்; பெற்றோர்/பாதுகாவலர்கள் குழந்தைகளுக்காக முன்பதிவு செய்யலாம்.'
+      },
+      {
+        heading: '5. தரவு பாதுகாப்பு & DPDP உரிமைகள்',
+        body: 'தேவையான காலம் வரை மட்டுமே பதிவுகள் பாதுகாக்கப்படும். இந்தியாவின் டிஜிட்டல் தனிப்பட்ட தரவு பாதுகாப்புச் சட்டத்தின் (DPDP Act) கீழ், உங்கள் தரவைப் பார்க்க, திருத்த, நீக்க அல்லது சம்மதத்தைத் திரும்பப் பெற கோரிக்கை விடுக்கலாம்.'
+      }
+    ]
+  }
+};
 
 const TRANSLATIONS = {
   en: {
@@ -45,6 +147,12 @@ const TRANSLATIONS = {
     invalidPhoneError: 'Please enter a valid phone number.',
     invalidLoginError: 'Invalid phone number or password.',
     invalidOwnerCodeError: 'Invalid Admin passcode. Reach out to Sales Team.',
+    consentRequiredError: 'Please read and accept the Terms & Conditions and Privacy Notice to continue.',
+    consentPrefix: 'I have read and agree to the',
+    termsLinkLabel: 'Terms & Conditions',
+    andJoiner: 'and',
+    privacyLinkLabel: 'Privacy Notice',
+    consentSuffix: ', and consent to my details being used for clinic queue & token management.',
     ownerPortal: 'Clinic Owner Portal',
     signOut: 'Sign Out',
     myClinics: 'My Clinics',
@@ -53,7 +161,7 @@ const TRANSLATIONS = {
     clinicName: 'Clinic Name',
     clinicNamePlaceholder: 'e.g. City Care Clinic',
     areaNeighborhood: 'Area / Neighborhood',
-    areaPlaceholder: 'e.g. Anna Nagar',
+    areaPlaceholder: 'e.g. Vadasery, Nagercoil',
     specialty: 'Specialty',
     specialtyPlaceholder: 'e.g. Dental, Pediatric, General',
     fullAddress: 'Full Address',
@@ -79,10 +187,11 @@ const TRANSLATIONS = {
     noClinicsDesc: 'Click "Register New Clinic" above to start managing your patient queue.',
     bookingPausedBadge: 'Online Booking Paused',
     acceptingPatientsBadge: 'Accepting Patients',
-    closedBadge: 'Closed for the Day',
+    closedPreBookBadge: 'Closed Now • Pre-Booking Open',
     closeClinicBtn: 'Close Clinic',
     openClinicBtn: 'Open Clinic',
     estWait: 'Est. Wait',
+    startsAtPrefix: 'Starts',
     mins: 'mins',
     deskQr: 'Desk QR',
     visitedLogBtn: 'Visited Patients',
@@ -121,6 +230,7 @@ const TRANSLATIONS = {
     hiUser: 'Hi',
     calledInAlert: "IT'S YOUR TURN! Please step into the clinic now.",
     firstInQueueAlert: 'YOU ARE #1 IN QUEUE! Please be ready—the doctor will call you in shortly.',
+    preBookedNote: 'Pre-booked token saved. Clinic opens at',
     nowConsulting: 'Now Consulting',
     yourActiveAppointment: 'Your Active Appointment',
     queuePosition: 'Queue Position',
@@ -131,9 +241,9 @@ const TRANSLATIONS = {
     hours: 'Hours',
     inQueue: 'In Queue',
     onlineQueuePausedBtn: 'Online Queue Temporarily Paused',
-    closedClinicBtn: 'Clinic Closed for Today',
     alreadyInQueueBtn: 'Already in Queue',
     joinQueueBtn: 'Join Queue',
+    preBookBtn: 'Pre-Book Token',
     selectPatientsDesc: 'Select how many patients are visiting for consultation',
     numberOfPatients: 'Number of Patients',
     confirmBooking: 'Confirm Booking',
@@ -164,6 +274,12 @@ const TRANSLATIONS = {
     invalidPhoneError: 'சரியான தொலைபேசி எண்ணை உள்ளிடவும்.',
     invalidLoginError: 'தவறான தொலைபேசி எண் அல்லது கடவுச்சொல்.',
     invalidOwnerCodeError: 'தவறான நிர்வாகி கடவுச்சொல். விற்பனை குழுவைத் தொடர்பு கொள்ளவும்.',
+    consentRequiredError: 'தொடர விதிமுறைகள் & நிபந்தனைகள் மற்றும் தனியுரிமை அறிவிப்பைப் படித்து ஏற்கவும்.',
+    consentPrefix: 'நான் படித்து ஏற்றுக்கொள்கிறேன்:',
+    termsLinkLabel: 'விதிமுறைகள் & நிபந்தனைகள்',
+    andJoiner: 'மற்றும்',
+    privacyLinkLabel: 'தனியுரிமை அறிவிப்பு',
+    consentSuffix: '— வரிசை & டோக்கன் நிர்வாகத்திற்காக எனது விவரங்களைப் பயன்படுத்த சம்மதிக்கிறேன்.',
     ownerPortal: 'மருத்துவமனை நிர்வாகப் பக்கம்',
     signOut: 'வெளியேறு',
     myClinics: 'எனது மருத்துவமனைகள்',
@@ -172,7 +288,7 @@ const TRANSLATIONS = {
     clinicName: 'மருத்துவமனை பெயர்',
     clinicNamePlaceholder: 'எ.கா. சிட்டி கேர் கிளினிக்',
     areaNeighborhood: 'பகுதி / இடம்',
-    areaPlaceholder: 'எ.கா. அண்ணா நகர்',
+    areaPlaceholder: 'எ.கா. வடசேரி, நாகர்கோவில்',
     specialty: 'சிறப்புப் பிரிவு',
     specialtyPlaceholder: 'எ.கா. பல், குழந்தைகள், பொது மருத்துவம்',
     fullAddress: 'முழு முகவரி',
@@ -198,10 +314,11 @@ const TRANSLATIONS = {
     noClinicsDesc: 'பார்வையாளர்கள் வரிசையை நிர்வகிக்க மேலே உள்ள "புதிய மருத்துவமனையைப் பதிவு செய்க" என்பதைக் கிளிக் செய்யவும்.',
     bookingPausedBadge: 'ஆன்லைன் முன்பதிவு நிறுத்தப்பட்டுள்ளது',
     acceptingPatientsBadge: 'பார்வையாளர்கள் ஏற்கப்படுகிறார்கள்',
-    closedBadge: 'இன்று மருத்துவமனை மூடப்பட்டுள்ளது',
+    closedPreBookBadge: 'தற்போது மூடப்பட்டுள்ளது • முன்பதிவு திறந்துள்ளது',
     closeClinicBtn: 'மருத்துவமனையை மூடு',
     openClinicBtn: 'மருத்துவமனையைத் திற',
     estWait: 'காத்திருப்பு நேரம்',
+    startsAtPrefix: 'தொடங்கும் நேரம்',
     mins: 'நிமிடங்கள்',
     deskQr: 'வரவேற்பு QR',
     visitedLogBtn: 'வந்து சென்றவர்கள்',
@@ -240,6 +357,7 @@ const TRANSLATIONS = {
     hiUser: 'வணக்கம்',
     calledInAlert: 'உங்கள் முறை வந்துவிட்டது! தயவுசெய்து இப்போது உள்ளே செல்லவும்.',
     firstInQueueAlert: 'நீங்கள் வரிசையில் #1 இடத்தில் உள்ளீர்கள்! தயாராக இருங்கள்—மருத்துவர் உங்களை விரைவில் அழைப்பார்.',
+    preBookedNote: 'முன்பதிவு டோக்கன் சேமிக்கப்பட்டது. மருத்துவமனை திறக்கும் நேரம்:',
     nowConsulting: 'ஆலோசனை நடைபெறுகிறது',
     yourActiveAppointment: 'உங்கள் தற்போதைய முன்பதிவு',
     queuePosition: 'வரிசையில் இடம்',
@@ -250,9 +368,9 @@ const TRANSLATIONS = {
     hours: 'நேரம்',
     inQueue: 'வரிசையில்',
     onlineQueuePausedBtn: 'ஆன்லைன் வரிசை தற்காலிகமாக நிறுத்தப்பட்டுள்ளது',
-    closedClinicBtn: 'இன்று மருத்துவமனை மூடப்பட்டுள்ளது',
     alreadyInQueueBtn: 'ஏற்கனவே வரிசையில் உள்ளீர்கள்',
     joinQueueBtn: 'வரிசையில் இணையவும்',
+    preBookBtn: 'முன்பதிவு செய்க',
     selectPatientsDesc: 'ஆலோசனைக்கு வரும் பார்வையாளர்களின் எண்ணிக்கையைத் தேர்ந்தெடுக்கவும்',
     numberOfPatients: 'பார்வையாளர்களின் எண்ணிக்கை',
     confirmBooking: 'முன்பதிவை உறுதி செய்',
@@ -341,6 +459,7 @@ function normalizeDigits(val) {
 export default function App() {
   const [lang, setLang] = useState(() => localStorage.getItem('myclinic_lang') || localStorage.getItem('clinicqueue_lang') || 'en');
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
+  const legal = LEGAL_CONTENT[lang] || LEGAL_CONTENT.en;
 
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -361,6 +480,8 @@ export default function App() {
   const [registerNumber, setRegisterNumber] = useState('');
   const [role, setRole] = useState('patient');
   const [ownerCode, setOwnerCode] = useState('');
+  const [acceptedConsent, setAcceptedConsent] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState(null); // 'terms' | 'privacy' | null
   const [authError, setAuthError] = useState('');
 
   // App Data
@@ -386,15 +507,15 @@ export default function App() {
     specialty: 'General Clinic',
     total_rooms: 1,
     avg_consult_minutes: 15,
-    open_time: '09:00',
-    close_time: '20:00',
+    open_time: '17:00',
+    close_time: '21:00',
     open_days: [],
     next_open_date: ''
   });
   const [editingClinicSettings, setEditingClinicSettings] = useState(null);
   const [settingsForm, setSettingsForm] = useState({
-    open_time: '09:00',
-    close_time: '20:00',
+    open_time: '17:00',
+    close_time: '21:00',
     avg_consult_minutes: 15,
     total_rooms: 1,
     open_days: [],
@@ -414,8 +535,8 @@ export default function App() {
   const [historyClinic, setHistoryClinic] = useState(null);
   const [visitedPatients, setVisitedPatients] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
-  const [historyDateRange, setHistoryDateRange] = useState('today'); // 'today' | '7days' | 'all'
-  const [historyTypeFilter, setHistoryTypeFilter] = useState('all'); // 'all' | 'online' | 'walk-in'
+  const [historyDateRange, setHistoryDateRange] = useState('today');
+  const [historyTypeFilter, setHistoryTypeFilter] = useState('all');
 
   function toggleLanguage(selectedLang) {
     setLang(selectedLang);
@@ -589,11 +710,14 @@ export default function App() {
     setLoadingHistory(false);
   }
 
+  // Resets token numbering cleanly each day in IST so morning pre-bookings start fresh
   async function getNextTokenNumber(clinicId) {
+    const startOfTodayIst = getStartOfIstDayIso(0);
     const { data } = await supabase
       .from('queue')
       .select('token_number')
       .eq('clinic_id', clinicId)
+      .gte('created_at', startOfTodayIst)
       .order('token_number', { ascending: false })
       .limit(1);
 
@@ -644,13 +768,14 @@ export default function App() {
       return;
     }
 
-    // Fallback when profile row doesn't exist yet or isn't readable yet
     const fallbackProfile = {
       id: userId,
       full_name: meta.full_name || authUser?.email?.split('@')[0] || 'Patient',
       phone: meta.phone || '',
       register_number: meta.register_number || null,
       role: meta.role || 'patient',
+      consent_accepted_at: meta.consent_accepted_at || null,
+      consent_version: meta.consent_version || null,
       favorite_clinics: []
     };
 
@@ -699,6 +824,11 @@ export default function App() {
       return;
     }
 
+    if (isSignUp && !acceptedConsent) {
+      setAuthError(t.consentRequiredError);
+      return;
+    }
+
     if (isSignUp && role === 'owner') {
       const validSecretCode = import.meta.env.VITE_OWNER_SECRET || 'CLINIC2026';
       if (ownerCode !== validSecretCode) {
@@ -709,6 +839,7 @@ export default function App() {
 
     const authEmail = formatPhoneToAuthEmail(cleanDigits);
     const cleanRegNo = role === 'patient' ? registerNumber.trim() : '';
+    const consentTimestamp = new Date().toISOString();
 
     if (isSignUp) {
       const { data: signUpData, error } = await supabase.auth.signUp({
@@ -719,7 +850,9 @@ export default function App() {
             full_name: fullName,
             phone: phone.trim(),
             register_number: cleanRegNo || null,
-            role
+            role,
+            consent_accepted_at: consentTimestamp,
+            consent_version: CONSENT_VERSION
           }
         }
       });
@@ -733,7 +866,9 @@ export default function App() {
             full_name: fullName.trim(),
             phone: phone.trim(),
             register_number: cleanRegNo || null,
-            role
+            role,
+            consent_accepted_at: consentTimestamp,
+            consent_version: CONSENT_VERSION
           }], { onConflict: 'id' });
       }
     } else {
@@ -766,6 +901,11 @@ export default function App() {
     const activeUserId = profile?.id || session?.user?.id;
     if (!activeUserId || !clinic?.id) {
       setBookingError(t.bookingError);
+      return;
+    }
+
+    if (clinic.is_paused) {
+      setBookingError(t.onlineQueuePausedBtn);
       return;
     }
 
@@ -849,8 +989,8 @@ export default function App() {
         specialty: 'General Clinic',
         total_rooms: 1,
         avg_consult_minutes: 15,
-        open_time: '09:00',
-        close_time: '20:00',
+        open_time: '17:00',
+        close_time: '21:00',
         open_days: [],
         next_open_date: ''
       });
@@ -861,8 +1001,8 @@ export default function App() {
   function openEditSettingsModal(clinic) {
     setEditingClinicSettings(clinic);
     setSettingsForm({
-      open_time: (clinic.open_time || '09:00').slice(0, 5),
-      close_time: (clinic.close_time || '20:00').slice(0, 5),
+      open_time: (clinic.open_time || '17:00').slice(0, 5),
+      close_time: (clinic.close_time || '21:00').slice(0, 5),
       avg_consult_minutes: clinic.avg_consult_minutes || 15,
       total_rooms: clinic.total_rooms || 1,
       open_days: Array.isArray(clinic.open_days) ? clinic.open_days : [],
@@ -990,6 +1130,29 @@ export default function App() {
     return Math.round((totalSlotsWaiting * clinic.avg_consult_minutes) / Math.max(1, clinic.total_rooms));
   }
 
+  function renderClinicStatusBadge(clinic) {
+    if (clinic.is_paused) {
+      return (
+        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+          {t.bookingPausedBadge}
+        </span>
+      );
+    }
+    if (clinic.is_closed) {
+      return (
+        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">
+          {t.closedPreBookBadge}
+        </span>
+      );
+    }
+    return (
+      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+        {t.acceptingPatientsBadge}
+      </span>
+    );
+  }
+
+  // ==================== WAITING ROOM TV DISPLAY ====================
   if (tvClinicId) {
     const tvClinic = clinics.find(c => String(c.id) === String(tvClinicId));
     const clinicQueue = queue.filter(q => String(q.clinic_id) === String(tvClinicId));
@@ -1088,7 +1251,7 @@ export default function App() {
     );
   }
 
-  // LOGIN / SIGNUP SCREEN
+  // ==================== LOGIN / SIGNUP SCREEN ====================
   if (!session) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-50 to-slate-100 p-4">
@@ -1217,6 +1380,44 @@ export default function App() {
               />
             </div>
 
+            {isSignUp && (
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <label className="flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={acceptedConsent}
+                    onChange={(e) => setAcceptedConsent(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 shrink-0"
+                  />
+                  <span>
+                    {t.consentPrefix}{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setLegalModalTab('terms');
+                      }}
+                      className="font-semibold text-teal-700 underline hover:text-teal-800"
+                    >
+                      {t.termsLinkLabel}
+                    </button>{' '}
+                    {t.andJoiner}{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setLegalModalTab('privacy');
+                      }}
+                      className="font-semibold text-teal-700 underline hover:text-teal-800"
+                    >
+                      {t.privacyLinkLabel}
+                    </button>
+                    {t.consentSuffix}
+                  </span>
+                </label>
+              </div>
+            )}
+
             <button
               type="submit"
               className="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 rounded-lg transition shadow-sm"
@@ -1228,10 +1429,12 @@ export default function App() {
           <p className="text-center text-sm text-slate-600 mt-6">
             {isSignUp ? t.alreadyHaveAccount : t.dontHaveAccount}{' '}
             <button
+              type="button"
               onClick={() => {
                 setIsSignUp(!isSignUp);
                 setAuthError('');
                 setRegisterNumber('');
+                setAcceptedConsent(false);
               }}
               className="text-teal-600 font-semibold hover:underline"
             >
@@ -1239,6 +1442,89 @@ export default function App() {
             </button>
           </p>
         </div>
+
+        {/* Bilingual Terms & Privacy Modal */}
+        {legalModalTab && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
+              <div className="p-5 border-b border-slate-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-teal-600 shrink-0" />
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">
+                      {legalModalTab === 'terms' ? legal.termsTitle : legal.privacyTitle}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">{legal.effectiveDate}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <LanguageSwitcher />
+                  <button
+                    type="button"
+                    onClick={() => setLegalModalTab(null)}
+                    className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex border-b border-slate-200 bg-slate-50 px-5 pt-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLegalModalTab('terms')}
+                  className={`px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 transition ${
+                    legalModalTab === 'terms'
+                      ? 'border-teal-600 text-teal-700 bg-white'
+                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {legal.termsTitle}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalModalTab('privacy')}
+                  className={`px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 transition ${
+                    legalModalTab === 'privacy'
+                      ? 'border-teal-600 text-teal-700 bg-white'
+                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {legal.privacyTitle}
+                </button>
+              </div>
+
+              <div className="p-5 overflow-y-auto space-y-4 text-sm text-slate-700 leading-relaxed">
+                {(legalModalTab === 'terms' ? legal.termsSections : legal.privacySections).map((sec) => (
+                  <div key={sec.heading}>
+                    <h4 className="font-bold text-slate-900 mb-1">{sec.heading}</h4>
+                    <p className="text-xs sm:text-sm text-slate-600">{sec.body}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="p-4 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAcceptedConsent(true);
+                    setLegalModalTab(null);
+                  }}
+                  className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-semibold text-xs sm:text-sm"
+                >
+                  {lang === 'ta' ? 'ஏற்றுக்கொண்டு தொடரவும்' : 'Accept & Continue'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalModalTab(null)}
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold text-xs sm:text-sm"
+                >
+                  {t.close}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -1408,15 +1694,7 @@ export default function App() {
                     <div>
                       <div className="flex items-center gap-3 flex-wrap">
                         <h3 className="text-xl font-bold text-slate-900">{clinic.name}</h3>
-                        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                          isClosedForDay
-                            ? 'bg-red-100 text-red-800'
-                            : clinic.is_paused
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}>
-                          {isClosedForDay ? t.closedBadge : clinic.is_paused ? t.bookingPausedBadge : t.acceptingPatientsBadge}
-                        </span>
+                        {renderClinicStatusBadge(clinic)}
                       </div>
                       <p className="text-sm text-slate-500 mt-1 flex flex-wrap items-center gap-3">
                         <span className="flex items-center gap-1"><MapPin className="w-4 h-4" /> {clinic.area}</span>
@@ -1866,7 +2144,6 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Filter Bar */}
               <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5">
                   {[
@@ -1909,7 +2186,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Summary Strip */}
               <div className="px-5 py-2.5 bg-teal-50/60 border-b border-teal-100 flex items-center gap-6 text-xs">
                 <span className="text-slate-600">
                   {t.totalVisits}: <strong className="text-slate-900">{filteredVisitedPatients.length}</strong>
@@ -1919,7 +2195,6 @@ export default function App() {
                 </span>
               </div>
 
-              {/* Patient List */}
               <div className="p-5 overflow-y-auto flex-1 space-y-2.5">
                 {loadingHistory ? (
                   <div className="py-10 flex justify-center">
@@ -2057,7 +2332,7 @@ export default function App() {
           const clinicQueue = queue.filter(q => q.clinic_id === clinic.id);
           const myIndex = clinicQueue.findIndex(q => q.id === booking.id);
           const isCalledIn = booking.status === 'in-consult';
-          const isFirstInWaiting = !isCalledIn && myIndex === 0;
+          const isFirstInWaiting = !isCalledIn && !clinic.is_closed && myIndex === 0;
 
           return (
             <div
@@ -2102,6 +2377,11 @@ export default function App() {
                   }`}>
                     {t.queuePosition}: <strong>#{myIndex + 1}</strong> • {t.patientsLabel}: <strong>{booking.room_count}</strong>
                   </p>
+                  {!isCalledIn && clinic.is_closed && (
+                    <p className="text-xs font-medium text-teal-200 mt-1.5">
+                      {t.preBookedNote} <strong>{formatTime12Hour(clinic.open_time)}</strong>
+                    </p>
+                  )}
                 </div>
                 {!isCalledIn && (
                   <button
@@ -2179,15 +2459,7 @@ export default function App() {
                         <span className="text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full">
                           {clinic.specialty || 'General Clinic'}
                         </span>
-                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                          isClosedForDay
-                            ? 'bg-red-100 text-red-700'
-                            : clinic.is_paused
-                            ? 'bg-amber-100 text-amber-700'
-                            : 'bg-emerald-100 text-emerald-700'
-                        }`}>
-                          {isClosedForDay ? t.closedBadge : clinic.is_paused ? t.bookingPausedBadge : t.acceptingPatientsBadge}
-                        </span>
+                        {renderClinicStatusBadge(clinic)}
                       </div>
                       <h3 className="text-lg font-bold text-slate-900 mt-2">{clinic.name}</h3>
                     </div>
@@ -2224,8 +2496,14 @@ export default function App() {
                       <span className="text-base font-bold text-slate-900">{clinicQueue.length} {t.patientsLabel}</span>
                     </div>
                     <div className="bg-slate-50 p-2.5 rounded-xl">
-                      <span className="text-xs text-slate-500 block">{t.estWait}</span>
-                      <span className="text-base font-bold text-teal-700">~{waitMins} {t.mins}</span>
+                      <span className="text-xs text-slate-500 block">
+                        {isClosedForDay ? `${t.startsAtPrefix} ${formatTime12Hour(clinic.open_time)}` : t.estWait}
+                      </span>
+                      <span className="text-base font-bold text-teal-700">
+                        {isClosedForDay
+                          ? `+${waitMins} ${t.mins}`
+                          : `~${waitMins} ${t.mins}`}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -2246,9 +2524,13 @@ export default function App() {
                         setSlotCount(1);
                         setBookingError('');
                       }}
-                      className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-semibold transition shadow-sm"
+                      className={`w-full py-2.5 text-white rounded-xl text-sm font-semibold transition shadow-sm ${
+                        isClosedForDay
+                          ? 'bg-sky-700 hover:bg-sky-800'
+                          : 'bg-teal-600 hover:bg-teal-700'
+                      }`}
                     >
-                      {t.joinQueueBtn}
+                      {isClosedForDay ? t.preBookBtn : t.joinQueueBtn}
                     </button>
                   )}
                 </div>
@@ -2262,8 +2544,13 @@ export default function App() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl max-w-md w-full p-6">
             <h3 className="text-xl font-bold text-slate-900">{selectedClinic.name}</h3>
+            {selectedClinic.is_closed && selectedClinic.open_time && (
+              <p className="text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5 mt-2 inline-block">
+                {t.closedPreBookBadge} • {t.startsAtPrefix} {formatTime12Hour(selectedClinic.open_time)}
+              </p>
+            )}
             {formatNextOpenDate(selectedClinic.next_open_date, lang) && (
-              <p className="text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1.5 mt-2 inline-block">
+              <p className="text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1.5 mt-2 ml-1 inline-block">
                 {t.nextOpenPrefix}: {formatNextOpenDate(selectedClinic.next_open_date, lang)}
               </p>
             )}
