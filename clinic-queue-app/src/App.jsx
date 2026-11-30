@@ -202,6 +202,8 @@ const TRANSLATIONS = {
     filterAllTypes: 'All Types',
     filterOnline: 'Online',
     filterWalkIn: 'Walk-in',
+    filterConsultation: 'Consultation',
+    filterMedicinePickup: 'Medicine Pickup',
     noVisitedRecords: 'No completed patient visits found for this filter.',
     totalVisits: 'Total Visits',
     totalPatientsCount: 'Total Patients',
@@ -214,6 +216,11 @@ const TRANSLATIONS = {
     phoneShortPlaceholder: 'Phone',
     regNoOptionalLabel: 'Register No (Optional)',
     regNoShortPlaceholder: 'Reg No',
+    visitPurposeLabel: 'Visit Purpose',
+    consultationType: 'Consultation',
+    medicinePickupType: 'Medicine Pickup',
+    medicinePickupBadge: 'Medicine Pickup',
+    dispenseCompleteBtn: 'Dispensed',
     patientsLabel: 'Patients',
     patientSingular: 'Patient',
     patientPlural: 'Patients',
@@ -329,6 +336,8 @@ const TRANSLATIONS = {
     filterAllTypes: 'அனைத்து வகை',
     filterOnline: 'ஆன்லைன்',
     filterWalkIn: 'நேரடி (Walk-in)',
+    filterConsultation: 'ஆலோசனை',
+    filterMedicinePickup: 'மருந்து வாங்க',
     noVisitedRecords: 'தேர்ந்தெடுத்த நாட்களில் ஆலோசனை முடித்தவர்கள் யாரும் இல்லை.',
     totalVisits: 'மொத்த பதிவுகள்',
     totalPatientsCount: 'மொத்த நோயாளிகள்',
@@ -341,6 +350,11 @@ const TRANSLATIONS = {
     phoneShortPlaceholder: 'தொலைபேசி',
     regNoOptionalLabel: 'பதிவு எண் (விருப்பம்)',
     regNoShortPlaceholder: 'Reg No',
+    visitPurposeLabel: 'வருகை நோக்கம்',
+    consultationType: 'ஆலோசனை',
+    medicinePickupType: 'மருந்து வாங்க',
+    medicinePickupBadge: 'மருந்து வாங்க',
+    dispenseCompleteBtn: 'மருந்து வழங்கப்பட்டது',
     patientsLabel: 'பார்வையாளர்கள்',
     patientSingular: 'பார்வையாளர்',
     patientPlural: 'பார்வையாளர்கள்',
@@ -526,6 +540,7 @@ export default function App() {
   const [walkInName, setWalkInName] = useState('');
   const [walkInPhone, setWalkInPhone] = useState('');
   const [walkInRegNo, setWalkInRegNo] = useState('');
+  const [walkInPurpose, setWalkInPurpose] = useState('consultation');
   const [walkInSlots, setWalkInSlots] = useState(1);
   const [showQrModal, setShowQrModal] = useState(null);
   const [patientToRemove, setPatientToRemove] = useState(null);
@@ -933,6 +948,7 @@ export default function App() {
         patient_phone: patientPhone,
         room_count: slotCount,
         booking_type: 'online',
+        visit_purpose: 'consultation',
         status: 'waiting',
         position: nextPosition,
         token_number: nextToken
@@ -1058,8 +1074,9 @@ export default function App() {
       clinic_id: clinicId,
       patient_name: walkInName.trim(),
       patient_phone: walkInPhone.trim(),
-      room_count: walkInSlots,
+      room_count: walkInPurpose === 'medicine-pickup' ? 1 : walkInSlots,
       booking_type: 'walk-in',
+      visit_purpose: walkInPurpose,
       status: 'waiting',
       position: nextPosition,
       token_number: nextToken
@@ -1087,6 +1104,7 @@ export default function App() {
       setWalkInName('');
       setWalkInPhone('');
       setWalkInRegNo('');
+      setWalkInPurpose('consultation');
       setWalkInSlots(1);
       fetchQueue();
     }
@@ -1125,7 +1143,7 @@ export default function App() {
 
   function calculateWaitMinutes(clinic, clinicQueue) {
     const totalSlotsWaiting = clinicQueue
-      .filter(q => q.status === 'waiting')
+      .filter(q => q.status === 'waiting' && (q.visit_purpose || 'consultation') !== 'medicine-pickup')
       .reduce((acc, item) => acc + item.room_count, 0);
     return Math.round((totalSlotsWaiting * clinic.avg_consult_minutes) / Math.max(1, clinic.total_rooms));
   }
@@ -1536,6 +1554,8 @@ export default function App() {
 
     const filteredVisitedPatients = visitedPatients.filter(item => {
       if (historyTypeFilter === 'all') return true;
+      if (historyTypeFilter === 'consultation') return (item.visit_purpose || 'consultation') === 'consultation';
+      if (historyTypeFilter === 'medicine-pickup') return item.visit_purpose === 'medicine-pickup';
       return item.booking_type === historyTypeFilter;
     });
 
@@ -1773,8 +1793,8 @@ export default function App() {
 
                   {/* Add Manual Walk-In Form */}
                   <div className="bg-slate-50 px-6 py-4 border-b border-slate-200">
-                    <form onSubmit={(e) => handleAddWalkIn(e, clinic.id)} className="flex flex-col sm:flex-row gap-3 items-end">
-                      <div className="flex-1 w-full">
+                    <form onSubmit={(e) => handleAddWalkIn(e, clinic.id)} className="flex flex-col sm:flex-row gap-3 items-end flex-wrap">
+                      <div className="flex-1 min-w-[170px] w-full sm:w-auto">
                         <label className="block text-xs font-semibold text-slate-600 mb-1">{t.walkInPatientName}</label>
                         <input
                           required
@@ -1784,7 +1804,7 @@ export default function App() {
                           className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
                         />
                       </div>
-                      <div className="w-full sm:w-36">
+                      <div className="w-full sm:w-32">
                         <label className="block text-xs font-semibold text-slate-600 mb-1">{t.phoneOptionalLabel}</label>
                         <input
                           value={walkInPhone}
@@ -1793,7 +1813,7 @@ export default function App() {
                           className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
                         />
                       </div>
-                      <div className="w-full sm:w-36">
+                      <div className="w-full sm:w-32">
                         <label className="block text-xs font-semibold text-slate-600 mb-1">{t.regNoOptionalLabel}</label>
                         <input
                           value={walkInRegNo}
@@ -1802,12 +1822,28 @@ export default function App() {
                           className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
                         />
                       </div>
+                      <div className="w-full sm:w-40">
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">{t.visitPurposeLabel}</label>
+                        <select
+                          value={walkInPurpose}
+                          onChange={e => {
+                            const nextPurpose = e.target.value;
+                            setWalkInPurpose(nextPurpose);
+                            if (nextPurpose === 'medicine-pickup') setWalkInSlots(1);
+                          }}
+                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                        >
+                          <option value="consultation">{t.consultationType}</option>
+                          <option value="medicine-pickup">{t.medicinePickupType}</option>
+                        </select>
+                      </div>
                       <div className="w-full sm:w-32">
                         <label className="block text-xs font-semibold text-slate-600 mb-1">{t.patientsLabel}</label>
                         <select
-                          value={walkInSlots}
+                          disabled={walkInPurpose === 'medicine-pickup'}
+                          value={walkInPurpose === 'medicine-pickup' ? 1 : walkInSlots}
                           onChange={e => setWalkInSlots(parseInt(e.target.value, 10))}
-                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm disabled:bg-slate-100 disabled:text-slate-400"
                         >
                           {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n} {n === 1 ? t.patientSingular : t.patientPlural}</option>)}
                         </select>
@@ -1833,6 +1869,7 @@ export default function App() {
                       <div className="space-y-3">
                         {clinicQueue.map((item, idx) => {
                           const regNo = resolveRegNumber(item);
+                          const isMedicinePickup = item.visit_purpose === 'medicine-pickup';
                           return (
                             <div
                               key={item.id}
@@ -1859,6 +1896,11 @@ export default function App() {
                                     }`}>
                                       {item.booking_type}
                                     </span>
+                                    {isMedicinePickup && (
+                                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                        {t.medicinePickupBadge}
+                                      </span>
+                                    )}
                                     {item.room_count > 1 && (
                                       <span className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">
                                         {item.room_count} {t.patientsLabel}
@@ -1896,7 +1938,14 @@ export default function App() {
                                   <ArrowDown className="w-4 h-4" />
                                 </button>
 
-                                {item.status === 'waiting' ? (
+                                {isMedicinePickup ? (
+                                  <button
+                                    onClick={() => updateQueueStatus(item.id, 'completed')}
+                                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1"
+                                  >
+                                    <CheckCircle className="w-3.5 h-3.5" /> {t.dispenseCompleteBtn}
+                                  </button>
+                                ) : item.status === 'waiting' ? (
                                   <button
                                     onClick={() => updateQueueStatus(item.id, 'in-consult')}
                                     className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg"
@@ -2165,9 +2214,11 @@ export default function App() {
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   {[
                     { id: 'all', label: t.filterAllTypes },
+                    { id: 'consultation', label: t.filterConsultation },
+                    { id: 'medicine-pickup', label: t.filterMedicinePickup },
                     { id: 'online', label: t.filterOnline },
                     { id: 'walk-in', label: t.filterWalkIn }
                   ].map(type => (
@@ -2205,6 +2256,7 @@ export default function App() {
                 ) : (
                   filteredVisitedPatients.map(item => {
                     const regNo = resolveRegNumber(item);
+                    const isMedicinePickup = item.visit_purpose === 'medicine-pickup';
                     return (
                       <div
                         key={item.id}
@@ -2223,6 +2275,11 @@ export default function App() {
                             }`}>
                               {item.booking_type}
                             </span>
+                            {isMedicinePickup && (
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                {t.medicinePickupBadge}
+                              </span>
+                            )}
                             {item.room_count > 1 && (
                               <span className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">
                                 {item.room_count} {t.patientsLabel}
@@ -2241,7 +2298,7 @@ export default function App() {
                         </div>
 
                         <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full shrink-0">
-                          ✓ {t.complete}
+                          ✓ {isMedicinePickup ? t.dispenseCompleteBtn : t.complete}
                         </span>
                       </div>
                     );
